@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCCS Color Master</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-wrapper">
+
+  <!-- サイドバー -->
+  <aside class="progress-sidebar">
+    <h2>Learning Progress</h2>
+    <div class="progress-tabs">
+      <button class="tab-btn active" data-ptab="hue"      onclick="switchProgressTab('hue')">色相</button>
+      <button class="tab-btn"        data-ptab="tone"     onclick="switchProgressTab('tone')">トーン</button>
+      <button class="tab-btn"        data-ptab="munsell"  onclick="switchProgressTab('munsell')">マンセル</button>
+    </div>
+    <div id="progress-filter-row" class="progress-filter-row">
+      <!-- サブフィルタ（色相別 / トーン別）が動的に入る -->
+    </div>
+    <div class="stat-group">
+      <div class="stat-card" onclick="showStatusList('new')">
+        <span class="label">未学習</span>
+        <span class="value" id="stat-new">0</span>
+      </div>
+      <div class="stat-card" onclick="showStatusList('learning')">
+        <span class="label">学習中</span>
+        <span class="value" id="stat-learning">0</span>
+      </div>
+      <div class="stat-card mastered" onclick="showStatusList('mastered')">
+        <span class="label">定着済み</span>
+        <span class="value" id="stat-mastered">0</span>
+      </div>
+    </div>
+    <div class="sidebar-nav">
+      <button class="sidebar-link-btn" onclick="switchScreen('list-screen')">配色辞典</button>
+      <button class="sidebar-link-btn" onclick="switchScreen('wheel-screen')">色相環</button>
+      <button class="sidebar-link-btn" onclick="switchScreen('cards-screen')">カード一覧</button>
+    </div>
+  </aside>
+
+  <!-- メイン -->
+  <main class="main-content">
+
+    <!-- ① ホーム（クイズ種別カード選択） -->
+    <section id="setup-screen" class="screen active">
+      <header class="hero">
+        <h1>PCCS Color Master</h1>
+        <p>忘却曲線に基づいたPCCS配色学習システム</p>
+      </header>
+      <div class="quiz-type-cards">
+        <button class="type-card" onclick="selectQuizType('harmony')">
+          <span class="type-name">配色名当て</span>
+          <span class="type-desc">2〜6色の配色パターンを識別</span>
+        </button>
+        <button class="type-card" onclick="selectQuizType('tone')">
+          <span class="type-name">トーン当て</span>
+          <span class="type-desc">色のトーンを答える</span>
+        </button>
+        <button class="type-card" onclick="selectQuizType('hue')">
+          <span class="type-name">色相番号当て</span>
+          <span class="type-desc">PCCSの色相番号を答える</span>
+        </button>
+        <button class="type-card" onclick="selectQuizType('munsell')">
+          <span class="type-name">マンセル値当て</span>
+          <span class="type-desc">マンセル表色系の値を答える</span>
+        </button>
+        <button class="type-card" onclick="selectQuizType('wheelTone')">
+          <span class="type-name">色相環でトーン当て</span>
+          <span class="type-desc">色相環上の色からトーンを答える</span>
+        </button>
+      </div>
+      <div class="home-links">
+        <button class="sidebar-link-btn" onclick="switchScreen('list-screen')">配色辞典を見る</button>
+        <button class="sidebar-link-btn" onclick="switchScreen('wheel-screen')">色相環を見る</button>
+        <button class="sidebar-link-btn" onclick="switchScreen('cards-screen')">カード一覧を見る</button>
+      </div>
+    </section>
+
+    <!-- ② クイズ設定（サブ選択画面） -->
+    <section id="config-screen" class="screen hidden">
+      <div class="quiz-header">
+        <button class="abort-btn" onclick="switchScreen('setup-screen')">← ホーム</button>
+        <span class="list-title" id="config-title">設定</span>
+      </div>
+      <div class="config-panel">
+        <!-- 色相番号当て：全トーン or トーン別 -->
+        <div id="hue-config" class="sub-config hidden">
+          <div class="config-item">
+            <label>出題範囲</label>
+            <div class="radio-group" id="hue-scope-group">
+              <label class="radio-label">
+                <input type="radio" name="hue-scope" value="all" checked> 全トーン
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="hue-scope" value="by-tone"> トーン別
+              </label>
+            </div>
+          </div>
+          <div class="config-item hidden" id="hue-tone-select-wrap">
+            <label>トーンを選択</label>
+            <div id="hue-tone-btns" class="tone-select-grid"></div>
+          </div>
+        </div>
+
+        <!-- トーン当て：全色相 or 色相番号別 -->
+        <div id="tone-config" class="sub-config hidden">
+          <div class="config-item">
+            <label>出題範囲</label>
+            <div class="radio-group" id="tone-scope-group">
+              <label class="radio-label">
+                <input type="radio" name="tone-scope" value="all" checked> 全色相
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="tone-scope" value="by-hue"> 色相番号別
+              </label>
+            </div>
+          </div>
+          <div class="config-item hidden" id="tone-hue-select-wrap">
+            <label>色相番号を選択（偶数のみ）</label>
+            <div id="tone-hue-btns" class="tone-select-grid"></div>
+          </div>
+        </div>
+
+        <!-- 配色名当て：回答方式 -->
+        <div id="harmony-config" class="sub-config hidden">
+          <div class="config-item">
+            <label>回答方式</label>
+            <select id="harmony-mode-select">
+              <option value="buttons">ボタン選択（全候補）</option>
+              <option value="choice">4〜6択</option>
+              <option value="typing">タイピング入力</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- マンセル / wheelTone：回答方式 -->
+        <div id="other-config" class="sub-config hidden">
+          <div class="config-item">
+            <label>回答方式</label>
+            <select id="other-mode-select">
+              <option value="choice">4〜6択</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 共通：問題数 -->
+        <div class="config-item">
+          <label>問題数</label>
+          <select id="count-select">
+            <option value="10">10問</option>
+            <option value="20">20問</option>
+            <option value="50">50問</option>
+          </select>
+        </div>
+
+        <button class="start-btn" onclick="initiateQuiz()">学習を開始する</button>
+        <button class="reset-btn" onclick="resetProgress()">進捗をリセット</button>
+      </div>
+    </section>
+
+    <!-- ③ クイズ -->
+    <section id="quiz-screen" class="screen hidden">
+      <div class="quiz-header">
+        <button class="abort-btn" onclick="returnToHome()">← ホーム</button>
+        <span id="badge" class="badge">---</span>
+        <div class="progress-bar-container">
+          <div id="progress-bar" class="progress-bar"></div>
+        </div>
+        <span id="counter">1 / 10</span>
+      </div>
+
+      <div id="color-card"       class="color-card hidden"></div>
+      <div id="harmony-card"     class="harmony-card hidden">
+        <div id="harmony-swatches" class="harmony-swatches"></div>
+      </div>
+      <div id="wheel-quiz-card"  class="wheel-quiz-card hidden">
+        <div id="wheel-quiz-highlight" class="wheel-quiz-highlight"></div>
+        <canvas id="wheel-quiz-canvas" width="300" height="300"></canvas>
+        <p class="wheel-quiz-hint">↑ ハイライトされた色のトーンを選んでください</p>
+      </div>
+
+      <p class="quiz-question-text" id="quiz-question"></p>
+
+      <div class="interaction-area">
+        <div id="typing-area" class="hidden">
+          <input type="text" id="answer-input" placeholder="答えを入力（空欄Enterでスキップ）" autocomplete="off">
+        </div>
+        <div id="choice-area" class="hidden">
+          <div id="choice-grid" class="choice-grid"></div>
+          <button id="multi-submit-btn" class="multi-submit-btn hidden" onclick="submitMultiAnswer()">選択して決定</button>
+          <button id="idk-btn" class="idk-btn" onclick="submitChoice(null)">分からない</button>
+        </div>
+        <div id="feedback-area">
+          <p id="result-msg"></p>
+          <p id="correct-name"></p>
+          <div id="correct-tags" class="correct-tags"></div>
+          <p id="harmony-def" class="harmony-def"></p>
+        </div>
+        <button id="action-btn" class="action-btn hidden" onclick="handleNext()">次へ進む</button>
+      </div>
+    </section>
+
+    <!-- ④ 結果 -->
+    <section id="result-screen" class="screen hidden">
+      <div class="result-content">
+        <h2>Session Complete</h2>
+        <div class="final-stats">
+          <div class="circle-progress">
+            <span id="accuracy-val">0</span><small>%</small>
+          </div>
+          <p><span id="correct-count">0</span> / <span id="total-count">0</span> 正解</p>
+        </div>
+        <div class="result-btns">
+          <button class="start-btn" onclick="replayQuiz()">もう一度</button>
+          <button class="reset-btn" style="margin-top:10px" onclick="returnToHome()">ホームに戻る</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⑤ 配色辞典 -->
+    <section id="list-screen" class="screen hidden">
+      <div class="quiz-header">
+        <button class="abort-btn" onclick="returnToHome()">← ホーム</button>
+        <span class="list-title">PCCS 配色辞典</span>
+      </div>
+      <div id="harmony-list" class="harmony-list"></div>
+    </section>
+
+    <!-- ⑥ 色相環 -->
+    <section id="wheel-screen" class="screen hidden">
+      <div class="quiz-header">
+        <button class="abort-btn" onclick="returnToHome()">← ホーム</button>
+        <span class="list-title">PCCS 色相環</span>
+      </div>
+      <div class="wheel-layout">
+        <div class="config-item" style="margin-bottom:14px;max-width:280px;">
+          <label>表示トーン</label>
+          <select id="wheel-tone-select" onchange="renderHueWheel()">
+            <option value="v">v — ビビッド</option>
+            <option value="b">b — ブライト</option>
+            <option value="s">s — ストロング</option>
+            <option value="dp">dp — ディープ</option>
+            <option value="lt">lt — ライト</option>
+            <option value="sf">sf — ソフト</option>
+            <option value="d">d — ダル</option>
+            <option value="dk">dk — ダーク</option>
+            <option value="p">p — ペール</option>
+            <option value="ltg">ltg — ライトグレイッシュ</option>
+            <option value="g">g — グレイッシュ</option>
+            <option value="dkg">dkg — ダークグレイッシュ</option>
+          </select>
+        </div>
+        <div style="position:relative;display:inline-block;">
+          <canvas id="hue-wheel-canvas" width="460" height="460"></canvas>
+          <div id="wheel-tooltip" class="wheel-tooltip hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ⑦ カード一覧 -->
+    <section id="cards-screen" class="screen hidden">
+      <div class="quiz-header">
+        <button class="abort-btn" onclick="returnToHome()">← ホーム</button>
+        <span class="list-title">PCCS カラーカード一覧</span>
+      </div>
+      <div id="tone-filter-tabs" class="filter-tabs"></div>
+      <div id="color-cards-grid" class="color-list"></div>
+    </section>
+
+    <!-- ⑧ ステータス別一覧 -->
+    <section id="status-list-screen" class="screen hidden">
+      <div class="quiz-header">
+        <button class="abort-btn" onclick="returnToHome()">← ホーム</button>
+        <span class="list-title" id="status-list-title">---</span>
+      </div>
+      <div id="status-list-container" class="color-list"></div>
+    </section>
+
+  </main>
+</div>
+
+<!-- カード詳細モーダル -->
+<div id="color-modal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <button class="modal-close" id="modal-close-btn">✕</button>
+    <div class="modal-color-block" id="modal-color-block"></div>
+    <div class="modal-title"       id="modal-title"></div>
+    <table class="modal-table"     id="modal-table"></table>
+  </div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
